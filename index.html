@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Corazón Rosa Neón en Galaxia 💖</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/handpose@latest"></script>
+  <style>
+    body, html {
+      margin: 0; padding: 0;
+      height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 30%, #0d0015, #000000);
+      touch-action: none;
+      font-family: Arial, sans-serif;
+    }
+    h1 {
+      position: absolute;
+      top: 15px; left: 0; right: 0;
+      text-align: center;
+      font-size: clamp(1.8rem, 5vw, 2.4rem);
+      color: #ffccff;
+      text-shadow: 0 0 25px #ff69b4;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .container {
+      position: relative;
+      width: 100%; height: 100%;
+    }
+    #video { display: none; }
+    #canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+    }
+    #info {
+      position: absolute;
+      bottom: 20px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 105, 180, 0.2);
+      backdrop-filter: blur(12px);
+      padding: 12px 30px;
+      border-radius: 60px;
+      color: #ffe6f2;
+      font-size: clamp(1rem, 4vw, 1.2rem);
+      font-weight: 300;
+      text-align: center;
+      z-index: 10;
+      box-shadow: 0 0 25px rgba(255, 105, 180, 0.4);
+      max-width: 90%;
+    }
+    .star {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .nebula {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(100px);
+    }
+    .meteor {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      background: #ffffff;
+      box-shadow: 0 0 20px #ab47bc, 0 0 50px #7b1fa2;
+      pointer-events: none;
+    }
+    .meteor::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -250px;
+      width: 250px;
+      height: 3px;
+      background: linear-gradient(to right, #ab47bc, transparent);
+      opacity: 0.7;
+      filter: blur(4px);
+    }
+    #planet {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 80px;
+      height: 80px;
+      background: radial-gradient(circle at 40% 40%, #d1c4e9 5%, #9575cd 30%, #7e57c2 55%, #5e35b1 80%, #4527a0 100%);
+      border-radius: 50%;
+      box-shadow: 
+        0 0 40px #7e57c2,
+        inset 15px 15px 40px rgba(0,0,0,0.7),
+        inset -15px -15px 40px rgba(255,255,255,0.15),
+        0 0 70px rgba(126,87,194,0.5);
+      cursor: pointer;
+      z-index: 100;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    #planet:hover, #planet:active {
+      transform: scale(1.1);
+      box-shadow: 
+        0 0 80px #d1c4e9,
+        0 0 120px #7e57c2,
+        inset 15px 15px 60px rgba(0,0,0,0.75);
+    }
+    @media (min-width: 768px) {
+      #planet {
+        top: 40px;
+        right: 40px;
+        width: 110px;
+        height: 110px;
+      }
+      #info {
+        padding: 18px 45px;
+        font-size: 1.4rem;
+      }
+    }
+    /* Carta romántica */
+    #carta {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      width: 90%;
+      max-width: 380px;
+      background: rgba(30, 10, 50, 0.9);
+      backdrop-filter: blur(15px);
+      border-radius: 25px;
+      padding: 30px 25px;
+      color: #ffe6f2;
+      text-align: center;
+      box-shadow: 0 0 60px rgba(126, 87, 194, 0.8);
+      border: 2px solid rgba(255, 182, 193, 0.4);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    #carta.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    #carta h2 {
+      margin: 0 0 20px;
+      font-size: 1.8rem;
+      color: #ffb6c1;
+      text-shadow: 0 0 15px #ff69b4;
+    }
+    #carta p {
+      font-size: 1.1rem;
+      line-height: 1.6;
+      margin: 15px 0;
+    }
+    #cerrar {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      font-size: 2.5rem;
+      color: #ffb6c1;
+      cursor: pointer;
+      text-shadow: 0 0 10px #ff69b4;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Corazón Rosa Neón 💖</h1>
+
+<div class="container">
+  <video id="video" autoplay playsinline></video>
+  <canvas id="canvas"></canvas>
+  <div id="info">Mi corazón late solo por ti... 💕</div>
+</div>
+
+<!-- Planeta morado realista -->
+<div id="planet" title="Toca para ver una carta especial 💌"></div>
+
+<!-- Carta romántica -->
+<div id="carta">
+  <span id="cerrar">×</span>
+  <h2>Para ti, mi amor... 💕</h2>
+  <p>Eres la luz que ilumina mis noches más oscuras, el latido que da sentido a cada día.</p>
+  <p>En cada estrella del cielo veo tu sonrisa, y en cada rincón de mi alma solo hay espacio para ti.</p>
+  <p>Gracias por ser mi todo, por hacer que mi corazón cante cada vez que estás cerca.</p>
+  <p>Te amo hoy, mañana y siempre... 🌹❤️</p>
+</div>
+
+<!-- Latido del corazón (solo cuando aparece) -->
+<audio id="heartbeat" loop preload="auto">
+  <source src="corazon.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+// Fondo galaxia realista
+function createGalaxy() {
+  for (let i = 0; i < 800; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = Math.random() * 2.8 + 0.3;
+    star.style.width = star.style.height = size + 'px';
+    star.style.left = Math.random() * 100 + 'vw';
+    star.style.top = Math.random() * 100 + 'vh';
+    star.style.opacity = Math.random() * 0.7 + 0.15;
+    star.style.animation = `twinkle ${Math.random() * 12 + 8}s infinite alternate`;
+    document.body.appendChild(star);
+  }
+
+  for (let i = 0; i < 12; i++) {
+    const nebula = document.createElement('div');
+    nebula.className = 'nebula';
+    nebula.style.width = nebula.style.height = Math.random() * 700 + 400 + 'px';
+    nebula.style.left = Math.random() * 80 + 'vw';
+    nebula.style.top = Math.random() * 80 + 'vh';
+    nebula.style.background = `radial-gradient(circle, rgba(156,39,176,0.16), rgba(106,27,189,0.09), transparent)`;
+    nebula.style.opacity = 0.3 + Math.random() * 0.25;
+    document.body.appendChild(nebula);
+  }
+}
+
+createGalaxy();
+
+// Meteorito realista
+function createMeteor() {
+  const meteor = document.createElement('div');
+  meteor.className = 'meteor';
+  meteor.style.left = Math.random() * 120 - 20 + 'vw';
+  meteor.style.top = Math.random() * 40 - 10 + 'vh';
+  const angle = Math.random() * 60 - 30;
+  meteor.style.transform = `rotate(${angle}deg)`;
+  meteor.style.animation = `meteorMove ${Math.random() * 6 + 5}s linear forwards`;
+  document.body.appendChild(meteor);
+  
+  setTimeout(() => meteor.remove(), 9000);
+}
+
+setInterval(() => {
+  if (Math.random() < 0.15) createMeteor();
+}, 15000);
+
+// Animaciones
+const style = document.createElement('style');
+style.innerHTML = `
+@keyframes twinkle {
+  0%, 100% { opacity: 0.2; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.4); }
+}
+@keyframes meteorMove {
+  0% { transform: translate(0, 0) rotate(var(--angle)); opacity: 0.95; }
+  100% { transform: translate(500px, 500px) rotate(var(--angle)); opacity: 0; }
+}
+`;
+document.head.appendChild(style);
+
+// Carta romántica (arreglada para funcionar en móvil)
+const planet = document.getElementById('planet');
+const carta = document.getElementById('carta');
+const cerrar = document.getElementById('cerrar');
+
+// Toca el planeta para abrir carta
+planet.addEventListener('touchstart', (e) => {
+  e.preventDefault(); // Evita zoom o scroll
+  carta.classList.add('show');
+});
+
+// Cerrar carta
+cerrar.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  carta.classList.remove('show');
+});
+
+// Cerrar tocando fuera de la carta
+document.addEventListener('touchstart', (e) => {
+  if (e.target === carta) {
+    carta.classList.remove('show');
+  }
+});
+
+// Resto del código (corazón, latido al aparecer, frases, etc.)
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const info = document.getElementById('info');
+const audio = document.getElementById('heartbeat');
+
+let model = null;
+let size = 1.0;
+let targetSize = 1.0;
+let prevDistance = null;
+let frameSkip = 0;
+let heartAppeared = false;
+
+const phrases = [
+  "Mi corazón late solo por ti... 💕",
+  "Eres mi universo entero... 🌹",
+  "Cada latido es un te quiero... ✨",
+  "Siente cómo crece mi amor por ti... 💖",
+  "¡Te amo más que ayer y menos que mañana! ❤️",
+  "Este corazón es tuyo para siempre... 🌸"
+];
+
+async function setupCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }
+    });
+    video.srcObject = stream;
+    return new Promise(r => video.onloadedmetadata = r);
+  } catch (e) {
+    info.textContent = "Error cámara: " + e.message;
+  }
+}
+
+function drawNeonHeart(x, y, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  
+  const time = Date.now() * 0.003;
+  const pulse = Math.sin(time * 5) * 0.04 + Math.sin(time * 2) * 0.03;
+  
+  ctx.lineWidth = 6 + pulse * 8;
+  ctx.lineCap = 'round';
+  ctx.shadowBlur = 35 + pulse * 60;
+  ctx.shadowColor = '#ff69b4';
+  
+  ctx.strokeStyle = '#ffb6c1';
+  ctx.globalAlpha = 0.95 + Math.sin(time * 3) * 0.05;
+  ctx.beginPath();
+  
+  const segments = 100;
+  for (let i = 0; i <= segments; i++) {
+    const angle = (i / segments) * Math.PI * 2;
+    const hx = 16 * Math.pow(Math.sin(angle), 3);
+    const hy = -(13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle));
+    const px = hx * 8;
+    const py = hy * 8 + pulse * 30;
+    
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  
+  ctx.lineWidth = 14 + pulse * 12;
+  ctx.globalAlpha = 0.5;
+  ctx.shadowBlur = 70;
+  ctx.strokeStyle = '#ff1493';
+  ctx.stroke();
+  
+  ctx.restore();
+}
+
+async function detect() {
+  if (!model) return;
+  
+  frameSkip = (frameSkip + 1) % 2;
+  if (frameSkip !== 0) {
+    requestAnimationFrame(detect);
+    return;
+  }
+  
+  const predictions = await model.estimateHands(video);
+  
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(0, 8, 20, 0.12)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  const cw = canvas.width;
+  const ch = canvas.height;
+  const centerX = cw / 2;
+  const centerY = ch / 2 - 40;
+  
+  if (predictions.length > 0 && !heartAppeared) {
+    heartAppeared = true;
+    if (audio.paused) {
+      audio.play().catch(e => console.log("Latido iniciado al detectar mano", e));
+    }
+  }
+  
+  drawNeonHeart(centerX, centerY, size);
+  
+  if (predictions.length > 0) {
+    const hand = predictions[0];
+    const landmarks = hand.landmarks;
+    
+    const thumb = landmarks[4];
+    const index = landmarks[8];
+    
+    const distance = Math.hypot(thumb[0] - index[0], thumb[1] - index[1]);
+    
+    if (prevDistance !== null) {
+      let openness = (distance - 30) / 150;
+      openness = Math.max(0.1, Math.min(1.6, openness));
+      targetSize = 0.7 + openness * 2.5;
+    }
+    
+    prevDistance = distance;
+  }
+  
+  size += (targetSize - size) * 0.2;
+  
+  if (audio && audio.readyState >= 2 && !audio.paused) {
+    const vol = Math.max(0.05, Math.min(1, (size - 0.6) / 2.4));
+    audio.volume = vol;
+  }
+  
+  const phraseIndex = Math.min(Math.floor(size * 5), phrases.length - 1);
+  info.textContent = phrases[phraseIndex];
+  
+  requestAnimationFrame(detect);
+}
+
+async function main() {
+  info.textContent = "Abriendo cámara...";
+  await setupCamera();
+  await video.play();
+  
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  
+  info.textContent = "Cargando magia... 💕";
+  model = await handpose.load({ detectionConfidence: 0.7 });
+  
+  info.textContent = "¡Listo! Mueve tu mano y siente el amor ✋💖";
+  
+  document.body.addEventListener('touchstart', () => {
+    if (audio.paused && heartAppeared) {
+      audio.play().catch(() => {});
+    }
+  }, { once: false });
+  
+  detect();
+}
+
+main().catch(err => {
+  info.textContent = "Error: " + err.message;
+  console.error(err);
+});
+
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+</script>
+
+</body>
+</html>
